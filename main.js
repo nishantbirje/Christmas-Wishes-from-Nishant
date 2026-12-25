@@ -1,6 +1,6 @@
 // ============================================================
 // CHANGE THIS NAME EVERY TIME BEFORE YOU SHARE THE LINK:
-const RECIPIENT_NAME = "Pramod";
+const RECIPIENT_NAME = "Pramod Niwas";
 // ============================================================
 
 let currentMode = "look";
@@ -8,17 +8,21 @@ let timeState = 0; // 0 = Night, 1 = Dusk, 2 = Day
 let fireworksEnabled = true;
 let clock = new THREE.Clock();
 
-// Walk Mode Controls
+// Walk Mode & 360° Joystick State
 const keys = {};
-let walkYaw = Math.PI;
+let walkYaw = 0;
 let walkPitch = 0;
-let isDragging = false;
-let prevMouse = { x: 0, y: 0 };
+let isLooking = false;
+let prevPointer = { x: 0, y: 0 };
+
+let joyActive = false;
+let joyVector = { x: 0, y: 0 }; // Normalized -1 to 1 in 360 degrees
 
 window.addEventListener("DOMContentLoaded", () => {
     document.getElementById("recipient-header").textContent = RECIPIENT_NAME;
     init3DVillage(RECIPIENT_NAME);
     setupWalkInputs();
+    setupJoystick();
     animate();
 });
 
@@ -28,12 +32,15 @@ function setMode(mode) {
     document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
     document.getElementById(`mode-${mode}`).classList.add("active");
 
-    const walkHint = document.getElementById("walk-hint");
-    walkHint.classList.toggle("hidden", mode !== "walk");
+    const isWalk = mode === "walk";
+    document.getElementById("walk-hint").classList.toggle("hidden", !isWalk);
+    document.getElementById("walk-controls").classList.toggle("hidden", !isWalk);
 
     if (mode === "look") {
         controls.enabled = true;
         controls.autoRotate = true;
+        camera.fov = 60;
+        camera.updateProjectionMatrix();
         camera.position.set(0, 26, 52);
         controls.target.set(0, 4, 0);
     } else {
@@ -41,11 +48,18 @@ function setMode(mode) {
         controls.autoRotate = false;
     }
 
-    if (mode === "walk") {
+    if (isWalk) {
         camera.position.set(0, 2.2, 24);
         walkYaw = 0;
         walkPitch = 0;
     }
+}
+
+// Zoom In / Out Helper for Walk Mode
+function adjustWalkZoom(delta) {
+    if (currentMode !== "walk") return;
+    camera.fov = Math.max(30, Math.min(85, camera.fov + delta));
+    camera.updateProjectionMatrix();
 }
 
 // Toggle Night -> Dusk -> Day
@@ -84,28 +98,111 @@ function toggleFireworks() {
         : "🎆 Fireworks: OFF";
 }
 
-// Walk Mode Keyboard & Mouse Look/Zoom
+// 360° Circular Joystick Controller (Touch + Mouse)
+function setupJoystick() {
+    const base = document.getElementById("joystick-base");
+    const knob = document.getElementById("joystick-knob");
+    const maxRadius = 35;
+
+    function updateJoystick(clientX, clientY) {
+        const rect = base.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+
+        let dx = clientX - centerX;
+        let dy = clientY - centerY;
+        const distance = Math.hypot(dx, dy);
+
+        if (distance > maxRadius) {
+            dx = (dx / distance) * maxRadius;
+            dy = (dy / distance) * maxRadius;
+        }
+
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyVector.x = dx / maxRadius;
+        joyVector.y = dy / maxRadius;
+    }
+
+    function resetJoystick() {
+        joyActive = false;
+        joyVector = { x: 0, y: 0 };
+        knob.style.transform = `translate(0px, 0px)`;
+    }
+
+    // Mouse Events
+    base.addEventListener("mousedown", e => {
+        e.stopPropagation();
+        joyActive = true;
+        updateJoystick(e.clientX, e.clientY);
+    });
+    window.addEventListener("mousemove", e => {
+        if (joyActive) updateJoystick(e.clientX, e.clientY);
+    });
+    window.addEventListener("mouseup", () => {
+        if (joyActive) resetJoystick();
+    });
+
+    // Touch Events
+    base.addEventListener("touchstart", e => {
+        e.stopPropagation();
+        joyActive = true;
+        const t = e.touches[0];
+        updateJoystick(t.clientX, t.clientY);
+    }, { passive: false });
+
+    base.addEventListener("touchmove", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (joyActive) {
+            const t = e.touches[0];
+            updateJoystick(t.clientX, t.clientY);
+        }
+    }, { passive: false });
+
+    base.addEventListener("touchend", resetJoystick);
+    base.addEventListener("touchcancel", resetJoystick);
+}
+
+// Walk Mode Keyboard & 360° Camera Look (Mouse + Touch)
 function setupWalkInputs() {
+    const canvas = document.getElementById("canvas-container");
+
     window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
     window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 
-    window.addEventListener("mousedown", e => {
-        isDragging = true;
-        prevMouse = { x: e.clientX, y: e.clientY };
+    // Mouse Drag Look
+    canvas.addEventListener("mousedown", e => {
+        isLooking = true;
+        prevPointer = { x: e.clientX, y: e.clientY };
     });
-    window.addEventListener("mouseup", () => { isDragging = false; });
+    window.addEventListener("mouseup", () => { isLooking = false; });
     window.addEventListener("mousemove", e => {
-        if (!isDragging || currentMode !== "walk") return;
-        walkYaw -= (e.clientX - prevMouse.x) * 0.004;
-        walkPitch = Math.max(-0.6, Math.min(0.6, walkPitch - (e.clientY - prevMouse.y) * 0.004));
-        prevMouse = { x: e.clientX, y: e.clientY };
+        if (!isLooking || currentMode !== "walk" || joyActive) return;
+        walkYaw -= (e.clientX - prevPointer.x) * 0.0045;
+        walkPitch = Math.max(-0.65, Math.min(0.65, walkPitch - (e.clientY - prevPointer.y) * 0.0045));
+        prevPointer = { x: e.clientX, y: e.clientY };
     });
 
-    // Zoom in/out via scroll wheel in Walk mode
-    window.addEventListener("wheel", e => {
+    // Touch Drag Look
+    canvas.addEventListener("touchstart", e => {
         if (currentMode !== "walk") return;
-        camera.fov = Math.max(30, Math.min(85, camera.fov + e.deltaY * 0.03));
-        camera.updateProjectionMatrix();
+        isLooking = true;
+        prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }, { passive: true });
+
+    canvas.addEventListener("touchmove", e => {
+        if (!isLooking || currentMode !== "walk" || joyActive) return;
+        const t = e.touches[0];
+        walkYaw -= (t.clientX - prevPointer.x) * 0.0055;
+        walkPitch = Math.max(-0.65, Math.min(0.65, walkPitch - (t.clientY - prevPointer.y) * 0.0055));
+        prevPointer = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+
+    canvas.addEventListener("touchend", () => { isLooking = false; });
+
+    // Scroll Wheel Zoom
+    window.addEventListener("wheel", e => {
+        if (currentMode === "walk") adjustWalkZoom(e.deltaY * 0.03);
     });
 }
 
@@ -152,10 +249,17 @@ function animate() {
         const forward = new THREE.Vector3(-Math.sin(walkYaw), 0, -Math.cos(walkYaw));
         const right = new THREE.Vector3(Math.cos(walkYaw), 0, -Math.sin(walkYaw));
 
+        // Keyboard movement
         if (keys["w"] || keys["arrowup"]) camera.position.addScaledVector(forward, speed);
         if (keys["s"] || keys["arrowdown"]) camera.position.addScaledVector(forward, -speed);
         if (keys["a"] || keys["arrowleft"]) camera.position.addScaledVector(right, -speed);
         if (keys["d"] || keys["arrowright"]) camera.position.addScaledVector(right, speed);
+
+        // 360° Joystick movement
+        if (Math.abs(joyVector.x) > 0.05 || Math.abs(joyVector.y) > 0.05) {
+            camera.position.addScaledVector(forward, -joyVector.y * speed);
+            camera.position.addScaledVector(right, joyVector.x * speed);
+        }
 
         // Keep player inside village boundary
         const dist = Math.hypot(camera.position.x, camera.position.z);
@@ -171,14 +275,12 @@ function animate() {
         );
         camera.lookAt(lookTarget);
     } else if (currentMode === "train") {
-        // Ride inside the train looking forward along the track
         const camOffset = new THREE.Vector3(0, 3.1, 0.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), -trainAngle);
         camera.position.copy(trainGroup.position).add(camOffset);
 
         const nextAngle = trainAngle + 0.25;
         camera.lookAt(Math.cos(nextAngle) * trackR, 2.5, Math.sin(nextAngle) * trackR);
     } else if (currentMode === "santa") {
-        // Ride inside Santa's sleigh looking down over the village
         const sleighOffset = new THREE.Vector3(0, 2.4, -2.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), -santaAngle + Math.PI);
         camera.position.copy(santaGroup.position).add(sleighOffset);
         camera.lookAt(0, 5, 0);
