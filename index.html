@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Merry Christmas from Nishant Birje! 🎄</title>
     <link rel="stylesheet" href="style.css">
     <link href="https://googleapis.com" rel="stylesheet">
@@ -20,7 +20,18 @@
             <span class="sub">✨ Warm Christmas Wishes From Nishant Birje To ✨</span>
             <h1 id="recipient-header">Friend</h1>
         </div>
-        <div id="walk-hint" class="hint-pill hidden">Use <b>W A S D</b> or <b>Arrow Keys</b> to walk • Drag to look • Scroll to zoom</div>
+        <div id="walk-hint" class="hint-pill hidden">Use Joystick or <b>W A S D</b> to move • Drag screen to look 360°</div>
+    </div>
+
+    <!-- 360° Circular Joystick & Zoom (Visible in Walk Mode) -->
+    <div id="walk-controls" class="hud hidden">
+        <div id="joystick-base" title="Drag circle to move 360°">
+            <div id="joystick-knob"></div>
+        </div>
+        <div class="zoom-stack">
+            <button class="zoom-btn" onclick="adjustWalkZoom(-6)" title="Zoom In">➕</button>
+            <button class="zoom-btn" onclick="adjustWalkZoom(6)" title="Zoom Out">➖</button>
+        </div>
     </div>
 
     <!-- Right-Side Controls (Music, Time of Day, Fireworks) -->
