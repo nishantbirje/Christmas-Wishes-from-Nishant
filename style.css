@@ -3,6 +3,7 @@
     padding: 0;
     box-sizing: border-box;
     user-select: none;
+    -webkit-user-select: none;
 }
 
 body {
@@ -10,6 +11,7 @@ body {
     overflow: hidden;
     background: #050a14;
     color: #ffffff;
+    touch-action: none;
 }
 
 #canvas-container {
@@ -72,6 +74,71 @@ body {
     border-radius: 50px;
     font-size: 0.8rem;
     color: #e2e8f0;
+}
+
+/* 360° Circular Joystick & Zoom Stack */
+#walk-controls {
+    bottom: 92px;
+    left: 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    pointer-events: auto;
+}
+
+#joystick-base {
+    width: 116px;
+    height: 116px;
+    border-radius: 50%;
+    background: rgba(15, 25, 35, 0.65);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 215, 0, 0.55);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(255, 215, 0, 0.15);
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: grab;
+}
+
+#joystick-base:active {
+    cursor: grabbing;
+}
+
+#joystick-knob {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ff5252, #b91c1c);
+    border: 2px solid #ffd700;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+    position: absolute;
+    transition: transform 0.05s linear;
+}
+
+.zoom-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.zoom-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(15, 25, 35, 0.75);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 215, 0, 0.45);
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.zoom-btn:hover {
+    background: #d42426;
 }
 
 /* Right Controls */
@@ -146,93 +213,29 @@ body {
     box-shadow: 0 4px 15px rgba(212, 36, 38, 0.5);
 }
 
-/* Overlay Screens (Locked & Admin) */
-.overlay-screen {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    background: radial-gradient(circle at center, #1b3b2b 0%, #07110c 100%);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
-}
-
-.glass-panel {
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 215, 0, 0.4);
-    border-radius: 24px;
-    padding: 36px;
-    max-width: 440px;
-    width: 100%;
-    text-align: center;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-}
-
-.glass-panel h2 {
-    font-family: 'Mountains of Christmas', cursive;
-    font-size: 2.4rem;
-    color: #ffd700;
-    margin-bottom: 12px;
-}
-
-.glass-panel p {
-    font-size: 0.95rem;
-    color: #e2e8f0;
-    line-height: 1.6;
-    margin-bottom: 20px;
-}
-
-.brand-sign {
-    color: #ffd700;
-    font-weight: 600;
-}
-
-input[type="text"] {
-    width: 100%;
-    padding: 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    background: rgba(0, 0, 0, 0.35);
-    color: #fff;
-    font-size: 1rem;
-    margin-bottom: 14px;
-    outline: none;
-    user-select: text;
-}
-
-.primary-btn, .copy-btn {
-    width: 100%;
-    padding: 14px;
-    border: none;
-    border-radius: 12px;
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    color: #fff;
-}
-
-.primary-btn { background: #d42426; }
-.copy-btn { background: #2a9d8f; margin-top: 8px; }
-
-#link-output-area {
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1px dashed rgba(255, 255, 255, 0.3);
-}
-
 @media (max-width: 640px) {
     #right-controls {
         top: auto;
-        bottom: 90px;
+        bottom: 92px;
         right: 12px;
         transform: none;
     }
     .icon-btn {
         padding: 8px 12px;
         font-size: 0.78rem;
-        min-width: 130px;
+        min-width: 125px;
+    }
+    #walk-controls {
+        bottom: 88px;
+        left: 14px;
+    }
+    #joystick-base {
+        width: 98px;
+        height: 98px;
+    }
+    #joystick-knob {
+        width: 40px;
+        height: 40px;
     }
     #bottom-modes {
         width: 94%;
